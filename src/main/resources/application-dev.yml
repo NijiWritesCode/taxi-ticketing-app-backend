@@ -1,0 +1,88 @@
+# ============================================================
+# BusGo — Local Development Profile
+# ============================================================
+# Pre-requisite: start the backing services first:
+#   docker-compose up -d postgres redis rabbitmq minio
+# Then run BusGoApplication from IntelliJ with profile "dev".
+# ============================================================
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/busgo}
+    username: ${DB_USER:busgo}
+    password: ${DB_PASS:busgo_dev_pass}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+      pool-name: BusGoHikariCP-Dev
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: busgo
+    password: busgo_dev_pass
+    virtual-host: /busgo
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    clean-disabled: false           # Allow flyway:clean in dev only
+
+# ── BusGo custom properties (safe dev defaults) ──────────────
+busgo:
+  jwt:
+    # Generated with: openssl rand -base64 64
+    # Decodes to 64 bytes — satisfies HMAC-SHA256/384/512 minimum key length requirement
+    secret: "dGhpcy1pcy1hLXNlY3VyZS1kZXYtc2VjcmV0LWZvci1idXNnby1kZXZlbG9wbWVudC1vbmx5LTEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MA=="
+    access-token-ttl-minutes: 120
+    refresh-token-ttl-days: 30
+  otp:
+    ttl-minutes: 10
+    max-attempts: 10
+    lockout-minutes: 5
+  seat:
+    lock-ttl-minutes: 15
+  paystack:
+    secret-key: sk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    base-url: https://api.paystack.co
+    webhook-secret: whsec_dev_test_secret
+    callback-url: http://localhost:8080/api/v1/payments/callback
+  google:
+    client-id: dev-google-client-id.apps.googleusercontent.com
+  minio:
+    endpoint: http://localhost:9000
+    access-key: minioadmin
+    secret-key: minioadmin
+    bucket: busgo-assets
+  notification:
+    sms:
+      provider: africastalking
+      api-key: ${AT_API_KEY:dev-at-api-key}
+      username: ${AT_USERNAME:sandbox}        # Use "sandbox" for AT sandbox environment
+      sender-id: BusGo
+
+# ── Logging — human-readable for dev ─────────────────────────
+logging:
+  level:
+    com.busgo: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %clr(%-5level) [%thread] %logger{36} — %msg%n"
+
+server:
+  port: 8080

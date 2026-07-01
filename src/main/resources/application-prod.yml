@@ -1,0 +1,78 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASS}
+    hikari:
+      maximum-pool-size: 25
+      minimum-idle: 5
+      connection-timeout: 10000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      leak-detection-threshold: 60000
+      pool-name: BusGoHikariCP
+  data:
+    redis:
+      url: ${REDIS_URL}
+      password: ${REDIS_PASSWORD}
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: 5672
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASS}
+    virtual-host: /busgo
+
+server:
+  port: 8080
+  http2:
+    enabled: true
+
+management:
+  tracing:
+    sampling:
+      probability: 0.1             # 10% in production
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      paystackApi:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+      googleOAuth:
+        sliding-window-size: 5
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 20s
+  retry:
+    instances:
+      paystackVerify:
+        max-attempts: 3
+        wait-duration: 500ms
+        retry-exceptions:
+          - java.io.IOException
+      dbTransient:
+        max-attempts: 3
+        wait-duration: 100ms
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.dao.CannotAcquireLockException
+          - org.springframework.dao.TransientDataAccessException
+  bulkhead:
+    instances:
+      notifications:
+        max-concurrent-calls: 20
+        max-wait-duration: 0ms
+  ratelimiter:
+    instances:
+      otpRequest:
+        limit-for-period: 5
+        limit-refresh-period: 15m
+        timeout-duration: 0ms
+      authLogin:
+        limit-for-period: 10
+        limit-refresh-period: 1m
+        timeout-duration: 0ms
